@@ -1,0 +1,30 @@
+x-evaluator: &evaluator
+  build: .
+  profiles: [evals]
+  network_mode: none
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  cap_add: [CHOWN, SETUID, SETGID]
+  tmpfs: [/tmp:mode=1777]
+  volumes:
+    - .:/workspace/ai-engineering-evals:ro
+    - ./.work:/workspace/ai-engineering-evals/.work
+    - type: bind
+      source: ${HARNESS_PATH:-../ai-engineering-harness}
+      target: /workspace/ai-engineering-harness
+      read_only: true
+      bind: {create_host_path: false}
+services:
+  eval-platform:
+    <<: *evaluator
+    command: [platform_evals.py, --negative-controls]
+  eval-project:
+    <<: *evaluator
+    command: [project_evals.py, --negative-controls]
+  eval-regression:
+    <<: *evaluator
+    command: [fallback_evals.py, --negative-controls]
+  eval-test:
+    <<: *evaluator
+    command: [-m, unittest, discover]

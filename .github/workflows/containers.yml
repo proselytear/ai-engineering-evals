@@ -1,0 +1,34 @@
+name: Container evaluation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: ai-engineering-evals
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: proselytear/ai-engineering-harness
+          path: ai-engineering-harness
+          persist-credentials: false
+      - name: Exercise the three public CLIs with no network inside the evaluator
+        working-directory: ai-engineering-evals
+        run: |
+          docker compose --profile evals config --quiet
+          make evals
+          make eval-test
+          for project in ../ai-engineering-*/; do
+            test -z "$(git -C "$project" status --porcelain)"
+          done

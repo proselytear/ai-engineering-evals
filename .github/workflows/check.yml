@@ -1,0 +1,71 @@
+name: Check evals
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [platform, project, fallback]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: ai-engineering-evals
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: proselytear/ai-engineering-harness
+          ref: main
+          path: ai-engineering-harness
+          persist-credentials: false
+      - if: matrix.suite == 'platform'
+        working-directory: ai-engineering-evals
+        run: python3 -B -m unittest -v test_compare test_platform
+      - if: matrix.suite == 'project'
+        working-directory: ai-engineering-evals
+        run: python3 -B -m unittest -v test_project
+      - name: Prepare the reference CLI from the same distribution
+        if: matrix.suite != 'platform'
+        working-directory: ai-engineering-evals
+        run: bash prepare-baseline.sh
+      - if: matrix.suite == 'project'
+        working-directory: ai-engineering-evals
+        run: python3 -B project_evals.py --negative-controls --harness ../harness-base
+      - if: matrix.suite == 'fallback'
+        working-directory: ai-engineering-evals
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .work
+          python3 -B -m unittest -v test_fallback
+          python3 -B platform_evals.py --negative-controls --harness ../harness-base
+          status=0
+          python3 -B fallback_evals.py --negative-controls --harness ../harness-base > .work/red.txt || status=$?
+          cat .work/red.txt
+          test "$status" = 1
+          grep -Fx "4/44 fallback H2" .work/red.txt
+          grep -Fx "FAIL unavailable ok cli.invalid_arguments" .work/red.txt
+          python3 -B fallback_evals.py --negative-controls | tee .work/green.txt
+          grep -Fx "44/44 fallback H2" .work/green.txt
+          python3 -B compare.py "$(tail -n 1 .work/red.txt)" "$(tail -n 1 .work/green.txt)"
+      - if: matrix.suite != 'fallback'
+        working-directory: ai-engineering-evals
+        env:
+          SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .work
+          python3 -B "${SUITE}_evals.py" --routing H1 --negative-controls | tee .work/base.txt
+          python3 -B "${SUITE}_evals.py" --routing H2 --negative-controls | tee .work/candidate.txt
+          python3 -B compare.py "$(tail -n 1 .work/base.txt)" "$(tail -n 1 .work/candidate.txt)"

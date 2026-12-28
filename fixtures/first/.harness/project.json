@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "project_id": "manifest",
+  "policy": {
+    "version": 1,
+    "enabled": true,
+    "allowed_tools": ["read", "verify"],
+    "allowed_models": ["standard", "light"],
+    "budget": 2
+  },
+  "models": {
+    "standard": {"provider": "offline", "cost": 2},
+    "light": {"provider": "offline", "cost": 1}
+  },
+  "features": {
+    "MF-21": {
+      "revision": "r3",
+      "approved": true,
+      "role": "reviewer",
+      "tools": ["read", "verify"],
+      "model": "standard",
+      "routing": {
+        "version": "H2",
+        "strategy": "economy",
+        "candidates": ["standard", "light"]
+      },
+      "inputs": [
+        {
+          "path": "checks/manifest.txt",
+          "sha256": "7d85426bb1054e3742b84ce7e49658ba7374bda0ca6621ec597f48c4a49cb1e0"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "project_id": "lexicon",
+  "policy": {
+    "version": 1,
+    "enabled": true,
+    "allowed_tools": ["read", "verify"],
+    "allowed_models": ["desk", "reserve"],
+    "budget": 3
+  },
+  "models": {
+    "desk": {"provider": "offline", "cost": 3},
+    "reserve": {"provider": "offline", "cost": 1}
+  },
+  "features": {
+    "LX-27": {
+      "revision": "ru3",
+      "approved": true,
+      "role": "worker",
+      "tools": ["read", "verify"],
+      "model": "desk",
+      "routing": {
+        "version": "H2",
+        "strategy": "priority",
+        "candidates": ["reserve", "desk"]
+      },
+      "inputs": [
+        {
+          "path": "source/terms.tsv",
+          "sha256": "8dfb55f83c135652f1ae91df12c561f81a3598ccd0126579fce1437002d29ed7"
+        },
+        {
+          "path": "rules/language.md",
+          "sha256": "eeb47fb44a69f960a26f6612a64b3c3772ceaa3276d008c8f4c661f1bd53fde6"
+        }
+      ]
+    }
+  }
+}
